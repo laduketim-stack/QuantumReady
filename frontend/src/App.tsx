@@ -2,14 +2,7 @@ import { useState } from 'react'
 import Sidebar, { type Page } from './components/Sidebar'
 import ScanBanner from './components/ScanBanner'
 import RiskCard, { type Topic } from './components/RiskCard'
-
-type Scan = {
-  id: number
-  scan_time: string
-  certificate_risk: string | null
-  key_exchange: string | null
-  key_exchange_risk: string | null
-}
+import ScanTable, { type Scan } from './components/ScanTable'
 
 type HistoryResult = {
   hostname: string
@@ -27,7 +20,6 @@ export default function App() {
   const overview = page === 'Overview'
   const scans = result?.scans ?? []
   const latest = scans[0]
-  const rows = overview ? scans.slice(0, 3) : scans
 
   function navigate(next: Page, subject: Topic | null = null) {
     setTopic(subject)
@@ -39,6 +31,8 @@ export default function App() {
   }
 
   async function loadHistory() {
+    if (loading) return
+
     setResult(null)
     setError('')
     setLoading(true)
@@ -67,11 +61,14 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen md:flex">
+    <div className="min-h-screen lg:flex">
 
       <Sidebar page={page} onNavigate={navigate} />
 
-      <main className="mx-auto min-w-0 max-w-6xl flex-1 space-y-6 p-5 sm:p-8 lg:p-12">
+      <main className="
+        mx-auto min-w-0 max-w-6xl flex-1
+        space-y-6 p-5 sm:p-8 lg:p-12
+      ">
 
         <h1 className="text-3xl font-bold tracking-tight">
           {page}
@@ -130,6 +127,7 @@ export default function App() {
             >
               ← Back to overview
             </button>
+
           </>
         ) : (
           <>
@@ -143,17 +141,24 @@ export default function App() {
                   loadHistory()
                 }}
               >
+
                 <input
                   aria-label="Hostname"
                   required
                   value={host}
                   onChange={e => setHost(e.target.value)}
-                  className="min-w-0 flex-1 rounded-lg border border-line bg-card p-3"
+                  className="
+                    min-w-0 flex-1 rounded-lg
+                    border border-line bg-card p-3
+                  "
                 />
 
                 <button
                   disabled={loading}
-                  className="cursor-pointer rounded-lg bg-accent px-4 font-semibold text-canvas"
+                  className="
+                    cursor-pointer rounded-lg
+                    bg-accent px-4 font-semibold text-canvas
+                  "
                 >
                   {loading
                     ? 'Loading…'
@@ -161,6 +166,7 @@ export default function App() {
                       ? 'View latest'
                       : 'View history'}
                 </button>
+
               </form>
             )}
 
@@ -174,18 +180,18 @@ export default function App() {
                   : 'Enter a domain to view saved scans.')}
             </p>
 
+            {/* Overview dashboard */}
+
             {overview && result && latest && (
               <>
-                {/* Latest scan banner */}
-
                 <ScanBanner
                   hostname={result.hostname}
                   scan={latest}
                 />
 
-                {/* Risk assessment cards */}
+                {/* Responsive risk assessment cards */}
 
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid gap-4 md:grid-cols-2">
 
                   <RiskCard
                     topic="Certificate"
@@ -222,34 +228,16 @@ export default function App() {
               </>
             )}
 
-            {/* Scan results */}
+            {/* Interactive scan history */}
 
-            {rows.length > 0 && (
-              <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
-
-                {rows.map(scan => (
-                  <li
-                    key={scan.id}
-                    className="grid gap-2 p-5 text-sm lg:grid-cols-[2fr_1fr_1.5fr]"
-                  >
-
-                    <strong>
-                      #{scan.id} · {scan.scan_time} UTC
-                    </strong>
-
-                    <span>
-                      Certificate · {scan.certificate_risk?.trim() || 'Unavailable'}
-                    </span>
-
-                    <span>
-                      Key exchange · {scan.key_exchange_risk?.trim() || 'Unavailable'}
-                    </span>
-
-                  </li>
-                ))}
-
-              </ul>
+            {result && scans.length > 0 && (
+              <ScanTable
+                key={page}
+                hostname={result.hostname}
+                scans={overview ? scans.slice(0, 3) : scans}
+              />
             )}
+
           </>
         )}
 
