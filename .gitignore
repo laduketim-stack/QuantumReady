@@ -3,3 +3,6 @@ __pycache__/
 .env
 
 .tools/
+
+# Local scan history
+/data/quantumready.db*
