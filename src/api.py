@@ -1,10 +1,108 @@
+from datetime import UTC, datetime
+
 from fastapi import FastAPI, Query
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse
-from src.history import get_scan_history
+from pydantic import BaseModel
 
-app = FastAPI(title="QuantumReady", docs_url=None)
+from src.expiration import expiration_info
+from src.history import get_detailed_scan_history
 
+
+app = FastAPI(
+    title="QuantumReady",
+    docs_url=None,
+)
+
+
+# Hostname validation
+
+HOST_LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+
+HOSTNAME_PATTERN = rf"^{HOST_LABEL}(?:\.{HOST_LABEL})*$"
+
+
+# API response models
+
+class SavedScan(BaseModel):
+
+    id: int
+    scan_time: str
+
+    certificate_risk: str | None
+    key_exchange: str | None
+    key_exchange_risk: str | None
+
+    tls_version: str | None
+    public_key: str | None
+    key_size: int | None
+
+    curve: str | None
+    signature_algorithm: str | None
+
+    issuer: str | None
+
+    not_valid_before_utc: str | None
+    not_valid_after_utc: str | None
+
+    days_remaining: int | None
+    expiration_status: str
+
+
+class HistoryResponse(BaseModel):
+
+    hostname: str
+    count: int
+    scans: list[SavedScan]
+
+
+# Scan history endpoint
+
+@app.get(
+    "/api/history",
+    tags=["Scan history"],
+    response_model=HistoryResponse,
+)
+def read_history(
+    hostname: str = Query(
+        min_length=1,
+        max_length=253,
+        pattern=HOSTNAME_PATTERN,
+        description="Enter a hostname such as cloudflare.com",
+    ),
+):
+    """Return saved scans newest first.
+
+    Expiration uses the saved certificate and the current UTC time.
+    Days remaining counts full 24-hour periods.
+    Missing dates give null days.
+    """
+
+    scans = get_detailed_scan_history(hostname)
+
+    now = datetime.now(UTC)
+
+    # Calculate expiration information for each saved scan
+
+    for scan in scans:
+
+        days, status = expiration_info(
+            scan["not_valid_after_utc"],
+            now,
+        )
+
+        scan["days_remaining"] = days
+
+        scan["expiration_status"] = status
+
+    return {
+        "hostname": hostname,
+        "count": len(scans),
+        "scans": scans,
+    }
+
+
+# Custom Swagger UI theme
 
 DARK_THEME = """
 <style>
@@ -103,9 +201,10 @@ DARK_THEME = """
 
 @app.get("/docs", include_in_schema=False)
 def dark_docs():
+
     page = get_swagger_ui_html(
         openapi_url=app.openapi_url,
-        title="QuantumReady API"
+        title="QuantumReady API",
     )
 
     html = page.body.decode()
@@ -113,35 +212,3 @@ def dark_docs():
     return HTMLResponse(
         html.replace("</head>", DARK_THEME + "</head>")
     )
-
-
-HOST_LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
-HOSTNAME_PATTERN = rf"^{HOST_LABEL}(?:\.{HOST_LABEL})*$"
-
-
-@app.get("/api/history", tags=["Scan history"])
-def read_history(
-    hostname: str = Query(
-        min_length=1,
-        max_length=253,
-        pattern=HOSTNAME_PATTERN,
-        description="Enter a hostname such as cloudflare.com"
-    )
-):
-    rows = get_scan_history(hostname)
-    scans = []
-
-    for scan_id, time, cert, group, risk in rows:
-        scans.append({
-            "id": scan_id,
-            "scan_time": time,
-            "certificate_risk": cert,
-            "key_exchange": group,
-            "key_exchange_risk": risk
-        })
-
-    return {
-        "hostname": hostname,
-        "count": len(scans),
-        "scans": scans
-    }
