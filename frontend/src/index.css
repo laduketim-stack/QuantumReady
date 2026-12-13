@@ -1,9 +1,34 @@
 @import "tailwindcss";
 
-body {
-  background: #0e101c;
-  color: #eef0ff;
-  color-scheme: dark;
+@theme {
+  /* Backgrounds */
+  --color-canvas: #0D101B;
+  --color-sidebar: #111421;
+  --color-card: #161B2B;
+  --color-line: #2A3044;
+
+  /* Typography */
+  --color-primary: #F3F4FF;
+  --color-muted: #A7B0C8;
+  --color-accent: #C2B9FF;
+
+  /* Risk classifications */
+  --color-vulnerable: #FFBA85;
+  --color-hybrid: #77DFCF;
+}
+
+@layer base {
+  body {
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    color: var(--color-primary);
+    color-scheme: dark;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
 }
 
 .indigo {
