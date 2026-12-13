@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+body {
+  background: #0e101c;
+  color: #eef0ff;
+  color-scheme: dark;
+}
+
+.indigo {
+  background:
+    repeating-linear-gradient(
+      120deg,
+      #fff1 0 1px,
+      transparent 1px 11px
+    ),
+    linear-gradient(
+      100deg,
+      #23284F,
+      #403D6E,
+      #826897,
+      #DBA29E,
+      #F4C99E
+    );
+}
