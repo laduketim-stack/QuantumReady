@@ -3,6 +3,7 @@ import ssl
 import socket
 from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import rsa, ec
+from key_exchange import get_key_exchange, KeyExchangeError, classify_key_exchange
 
 hostname = input("Enter a website domain: ").strip()
 port = 443
@@ -23,17 +24,17 @@ try:
             if isinstance(public_key, rsa.RSAPublicKey):
                 print("Public key algorithm: RSA")
                 print("Key size:", public_key.key_size)
-                print("Quantum risk: Vulnerable")
+                print("Certificate quantum risk: Vulnerable")
 
             elif isinstance(public_key, ec.EllipticCurvePublicKey):
                 print("Public key algorithm: ECC")
                 print("Key size:", public_key.key_size)
                 print("Curve:", public_key.curve.name)
-                print("Quantum risk: Vulnerable")
+                print("Certificate quantum risk: Vulnerable")
 
             else:
                 print("Public key algorithm: Other or unsupported")
-                print("Quantum risk: Unknown")
+                print("Certificate quantum risk: Unknown")
 
 except socket.gaierror:
     print("Error: Unable to resolve domain name.")
@@ -46,3 +47,14 @@ except ssl.SSLError as e:
 
 except OSError as e:
     print("Connection error:", e)
+
+else:
+    print("\n--- Separate TLS Key Exchange Probe ---")
+
+    try:
+        group = get_key_exchange(hostname)
+        print("Negotiated key exchange:", group)
+        print("Key exchange quantum risk:", classify_key_exchange(group))
+
+    except KeyExchangeError as e:
+        print("Key exchange error:", e)
