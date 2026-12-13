@@ -2,20 +2,22 @@ import { useState } from 'react'
 import Sidebar, { type Page } from './components/Sidebar'
 import ScanBanner from './components/ScanBanner'
 import RiskCard, { type Topic } from './components/RiskCard'
-import ScanTable, { type Scan } from './components/ScanTable'
-
-type HistoryResult = {
-  hostname: string
-  scans: Scan[]
-}
+import ScanTable from './components/ScanTable'
+import { CertificateBar } from './components/ScanDetails'
+import { keySummary, type HistoryResult } from './scan'
+import { exampleHistory, scenarios } from './preview'
 
 export default function App() {
   const [page, setPage] = useState<Page>('Overview')
   const [topic, setTopic] = useState<Topic | null>(null)
   const [host, setHost] = useState('cloudflare.com')
-  const [result, setResult] = useState<HistoryResult | null>(null)
+  const [saved, setSaved] = useState<HistoryResult | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  const [scenario, setScenario] = useState('')
+  const preview = import.meta.env.DEV && scenario ? exampleHistory(scenario) : null
+  const result = preview ?? saved
 
   const overview = page === 'Overview'
   const scans = result?.scans ?? []
@@ -33,7 +35,7 @@ export default function App() {
   async function loadHistory() {
     if (loading) return
 
-    setResult(null)
+    setSaved(null)
     setError('')
     setLoading(true)
 
@@ -51,7 +53,7 @@ export default function App() {
 
       if (!response.ok) throw new Error()
 
-      setResult(await response.json())
+      setSaved(await response.json())
 
     } catch {
       setError('Could not load history. Check the FastAPI terminal.')
@@ -70,9 +72,31 @@ export default function App() {
         space-y-6 p-5 sm:p-8 lg:p-12
       ">
 
-        <h1 className="text-3xl font-bold tracking-tight">
-          {page}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold tracking-tight">{page}</h1>
+
+          {import.meta.env.DEV && (
+            <label className="flex flex-wrap items-center gap-2 text-sm text-muted">
+              Preview data
+              <select
+                value={scenario}
+                onChange={e => setScenario(e.target.value)}
+                className="cursor-pointer rounded-lg border border-line bg-card p-2 text-primary"
+              >
+                <option value="">Saved scans</option>
+                {scenarios.map(([id, label]) => (
+                  <option key={id} value={id}>Example · {label}</option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+
+        {import.meta.env.DEV && preview && (
+          <p className="rounded-lg bg-accent/10 px-4 py-3 text-sm text-accent">
+            Fictional data as of Dec 13, 2026 at 12:00 UTC. Choose Saved scans to return to your history.
+          </p>
+        )}
 
         {/* Guidance page */}
 
@@ -133,7 +157,7 @@ export default function App() {
           <>
             {/* Domain search */}
 
-            {(!overview || !latest) && (
+            {!preview && (!overview || !latest) && (
               <form
                 className="flex gap-3"
                 onSubmit={e => {
@@ -173,7 +197,7 @@ export default function App() {
             {/* Search status */}
 
             <p role="status" className="wrap-anywhere text-muted">
-              {error || (result
+              {(!preview && error) || (result
                 ? `${result.hostname} · ${scans.length} saved ${scans.length === 1 ? 'scan' : 'scans'}`
                 : loading
                   ? 'Loading history…'
@@ -196,7 +220,7 @@ export default function App() {
                   <RiskCard
                     topic="Certificate"
                     risk={latest.certificate_risk}
-                    detail="Server certificate public key"
+                    detail={keySummary(latest)}
                     onGuide={showGuide}
                   />
 
@@ -208,6 +232,12 @@ export default function App() {
                   />
 
                 </div>
+
+                <CertificateBar
+                  key={scenario}
+                  hostname={result.hostname}
+                  scan={latest}
+                />
 
                 {/* Recent scans heading */}
 
@@ -232,7 +262,7 @@ export default function App() {
 
             {result && scans.length > 0 && (
               <ScanTable
-                key={page}
+                key={page + scenario}
                 hostname={result.hostname}
                 scans={overview ? scans.slice(0, 3) : scans}
               />

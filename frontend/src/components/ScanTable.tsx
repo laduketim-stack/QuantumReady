@@ -6,13 +6,11 @@ import {
   ChevronRight,
 } from 'lucide-react'
 
-export type Scan = {
-  id: number
-  scan_time: string
-  certificate_risk: string | null
-  key_exchange: string | null
-  key_exchange_risk: string | null
-}
+import { ScanDetails } from './ScanDetails'
+import type { Scan } from '../scan'
+
+// Keep the existing import path available to ScanBanner.
+export type { Scan } from '../scan'
 
 const columns = [
   ['id', 'Scan ID'],
@@ -81,8 +79,15 @@ export default function ScanTable({ hostname, scans }: Props) {
 
       <table
         aria-label={`Saved scans for ${hostname}`}
-        className="w-full text-left text-sm max-lg:block"
+        className="w-full table-fixed text-left text-sm max-lg:block lg:[&_td]:wrap-anywhere"
       >
+
+        <colgroup className="max-lg:hidden">
+          <col className="w-[17%]" />
+          <col className="w-[32%]" />
+          <col className="w-[21%]" />
+          <col className="w-[30%]" />
+        </colgroup>
 
         {/* Column headings */}
 
@@ -220,30 +225,10 @@ export default function ScanTable({ hostname, scans }: Props) {
                 {/* Expanded scan details */}
 
                 {expanded && (
-                  <tr className="bg-sidebar max-lg:block">
+                  <tr className="border-t border-line bg-sidebar max-lg:block">
 
-                    <td
-                      colSpan={4}
-                      className="wrap-anywhere p-5 max-lg:block"
-                    >
-
-                      <p>
-                        <span className="text-muted">
-                          Hostname · {' '}
-                        </span>
-                        {hostname}
-                      </p>
-
-                      <p className="mt-2">
-                        <span className="text-muted">
-                          Negotiated group · {' '}
-                        </span>
-
-                        <code>
-                          {scan.key_exchange?.trim() || 'Unavailable'}
-                        </code>
-                      </p>
-
+                    <td colSpan={4} className="p-0 max-lg:block">
+                      <ScanDetails hostname={hostname} scan={scan} />
                     </td>
                   </tr>
                 )}
