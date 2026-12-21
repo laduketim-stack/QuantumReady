@@ -86,7 +86,7 @@ export default function DomainPicker({ history }: { history: ReturnType<typeof u
             <p className="text-lg font-semibold text-primary">
               {saved ? `No saved scans for ${saved.hostname}` : 'No saved scans yet'}
             </p>
-            <p>This dashboard reads saved results. Save a scan with the local scanner, then reload.</p>
+            <p>Use New assessment on Overview for an approved domain, or reload after a local scan.</p>
             <button className={link} onClick={() => void lookup(saved?.hostname)}>Reload</button>
           </div>
         )}

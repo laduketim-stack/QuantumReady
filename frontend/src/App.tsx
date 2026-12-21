@@ -6,6 +6,7 @@ import ScanTable from './components/ScanTable'
 import { CertificateBar } from './components/ScanDetails'
 import { keySummary } from './scan'
 import { useHistory } from './useHistory'
+import NewAssessment from './components/NewAssessment'
 import DomainPicker from './components/DomainPicker'
 import ScanComparison from './components/ScanComparison'
 import { exampleHistory, scenarios } from './preview'
@@ -43,8 +44,8 @@ export default function App() {
         space-y-6 p-5 sm:p-8 lg:p-12
       ">
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-bold tracking-tight">{page}</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="mr-auto text-3xl font-bold tracking-tight">{page}</h1>
 
           {import.meta.env.DEV && (
             <label className="flex flex-wrap items-center gap-2 text-sm text-muted">
@@ -61,6 +62,7 @@ export default function App() {
               </select>
             </label>
           )}
+          {overview && !preview && <NewAssessment history={history} />}
         </div>
 
         {import.meta.env.DEV && preview && (

@@ -39,6 +39,7 @@ function Risk({ value }: { value: string | null }) {
 
   switch (label.toLowerCase()) {
     case 'vulnerable':
+    case 'quantum-vulnerable':
       color = 'text-vulnerable'
       break
 

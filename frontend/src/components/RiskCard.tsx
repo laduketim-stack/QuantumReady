@@ -12,6 +12,7 @@ type Props = {
 function riskColor(risk: string) {
   switch (risk.toLowerCase()) {
     case 'vulnerable':
+    case 'quantum-vulnerable':
       return 'text-vulnerable'
 
     case 'hybrid post-quantum':
