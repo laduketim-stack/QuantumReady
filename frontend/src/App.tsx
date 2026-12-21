@@ -4,20 +4,20 @@ import ScanBanner from './components/ScanBanner'
 import RiskCard, { type Topic } from './components/RiskCard'
 import ScanTable from './components/ScanTable'
 import { CertificateBar } from './components/ScanDetails'
-import { keySummary, type HistoryResult } from './scan'
+import { keySummary } from './scan'
+import { useHistory } from './useHistory'
+import DomainPicker from './components/DomainPicker'
+import ScanComparison from './components/ScanComparison'
 import { exampleHistory, scenarios } from './preview'
 
 export default function App() {
   const [page, setPage] = useState<Page>('Overview')
   const [topic, setTopic] = useState<Topic | null>(null)
-  const [host, setHost] = useState('cloudflare.com')
-  const [saved, setSaved] = useState<HistoryResult | null>(null)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-
+  const history = useHistory()
   const [scenario, setScenario] = useState('')
   const preview = import.meta.env.DEV && scenario ? exampleHistory(scenario) : null
-  const result = preview ?? saved
+  const result = preview ?? (history.pending === null ? history.saved : null)
+  const resultKey = preview ? 'example-' + scenario : 'saved-' + result?.hostname
 
   const overview = page === 'Overview'
   const scans = result?.scans ?? []
@@ -26,40 +26,11 @@ export default function App() {
   function navigate(next: Page, subject: Topic | null = null) {
     setTopic(subject)
     setPage(next)
+    window.scrollTo(0, 0)
   }
 
   function showGuide(subject: Topic) {
     navigate('Guidance', subject)
-  }
-
-  async function loadHistory() {
-    if (loading) return
-
-    setSaved(null)
-    setError('')
-    setLoading(true)
-
-    try {
-      const query = new URLSearchParams({
-        hostname: host.trim(),
-      })
-
-      const response = await fetch('/api/history?' + query)
-
-      if (response.status === 422) {
-        setError('Check the hostname.')
-        return
-      }
-
-      if (!response.ok) throw new Error()
-
-      setSaved(await response.json())
-
-    } catch {
-      setError('Could not load history. Check the FastAPI terminal.')
-    } finally {
-      setLoading(false)
-    }
   }
 
   return (
@@ -155,54 +126,17 @@ export default function App() {
           </>
         ) : (
           <>
-            {/* Domain search */}
-
-            {!preview && (!overview || !latest) && (
-              <form
-                className="flex gap-3"
-                onSubmit={e => {
-                  e.preventDefault()
-                  loadHistory()
-                }}
-              >
-
-                <input
-                  aria-label="Hostname"
-                  required
-                  value={host}
-                  onChange={e => setHost(e.target.value)}
-                  className="
-                    min-w-0 flex-1 rounded-lg
-                    border border-line bg-card p-3
-                  "
-                />
-
-                <button
-                  disabled={loading}
-                  className="
-                    cursor-pointer rounded-lg
-                    bg-accent px-4 font-semibold text-canvas
-                  "
-                >
-                  {loading
-                    ? 'Loading…'
-                    : overview
-                      ? 'View latest'
-                      : 'View history'}
-                </button>
-
-              </form>
+            {preview ? (
+              <p className="text-sm text-muted">
+                {preview.hostname} · {scans.length} example {scans.length === 1 ? 'scan' : 'scans'}
+              </p>
+            ) : (
+              <DomainPicker history={history} />
             )}
 
-            {/* Search status */}
-
-            <p role="status" className="wrap-anywhere text-muted">
-              {(!preview && error) || (result
-                ? `${result.hostname} · ${scans.length} saved ${scans.length === 1 ? 'scan' : 'scans'}`
-                : loading
-                  ? 'Loading history…'
-                  : 'Enter a domain to view saved scans.')}
-            </p>
+            {!overview && scans.length > 0 && (
+              <ScanComparison key={resultKey} scans={scans} />
+            )}
 
             {/* Overview dashboard */}
 
@@ -234,7 +168,7 @@ export default function App() {
                 </div>
 
                 <CertificateBar
-                  key={scenario}
+                  key={resultKey}
                   hostname={result.hostname}
                   scan={latest}
                 />
@@ -262,7 +196,7 @@ export default function App() {
 
             {result && scans.length > 0 && (
               <ScanTable
-                key={page + scenario}
+                key={page + resultKey}
                 hostname={result.hostname}
                 scans={overview ? scans.slice(0, 3) : scans}
               />

@@ -5,6 +5,7 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
+from src.domains import router as domains_router
 from src.expiration import expiration_info
 from src.history import get_detailed_scan_history
 
@@ -13,6 +14,7 @@ app = FastAPI(
     title="QuantumReady",
     docs_url=None,
 )
+app.include_router(domains_router)
 
 
 # Hostname validation

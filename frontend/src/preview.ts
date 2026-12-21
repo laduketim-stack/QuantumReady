@@ -7,6 +7,7 @@ export const scenarios = [
   ['later', '60 days left', 'Outside warning window', 60, '2027-02-11T12:00:00Z'],
   ['today', 'Under 24 hours', 'Under 24 hours', 0, '2026-12-13T20:00:00Z'],
   ['expired', 'Expired', 'Expired', 0, '2026-12-13T09:00:00Z'],
+  ['changes', 'Compare scans', 'Expiring soon', 19, '2027-01-01T12:00:00Z'],
   ['legacy', 'Older scan', 'Unknown', null, null],
 ] as const
 
@@ -44,6 +45,17 @@ export function exampleHistory(id: string): HistoryResult | null {
     not_valid_after_utc: end,
     expiration_status: status,
     days_remaining: days,
+  }
+
+  if (id === 'changes') {
+    const previous: Scan = {
+      ...latest,
+      id: 1,
+      scan_time: older.scan_time,
+      key_exchange: 'X25519',
+      key_exchange_risk: 'Quantum-vulnerable',
+    }
+    return { hostname: 'portal.example', scans: [latest, previous] }
   }
 
   return {
