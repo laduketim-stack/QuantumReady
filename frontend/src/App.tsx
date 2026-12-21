@@ -8,6 +8,7 @@ import { keySummary } from './scan'
 import { useHistory } from './useHistory'
 import NewAssessment from './components/NewAssessment'
 import DomainPicker from './components/DomainPicker'
+import ExportHistory from './components/ExportHistory'
 import ScanComparison from './components/ScanComparison'
 import { exampleHistory, scenarios } from './preview'
 
@@ -135,6 +136,11 @@ export default function App() {
             ) : (
               <DomainPicker history={history} />
             )}
+
+            {!overview && !preview && result && scans.length > 0 &&
+              !history.error && history.host.trim() === result.hostname && (
+                <ExportHistory key={'export-' + resultKey} history={result} />
+              )}
 
             {!overview && scans.length > 0 && (
               <ScanComparison key={resultKey} scans={scans} />
