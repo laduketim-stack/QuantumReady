@@ -1,6 +1,24 @@
 # QuantumReady
 
-QuantumReady is a local dashboard for tracking how a website's TLS configuration changes over time. It records the certificate public key and the negotiated key exchange separately. A site can present an ECC certificate while negotiating a hybrid key exchange. A single score would hide that distinction.
+QuantumReady tracks changes in a website’s TLS configuration over time. It reports the certificate public key and the negotiated key exchange separately, so you can see when one changes while the other stays the same.
+
+[Run the local demo](#try-it-locally) · [How it works](#how-it-works) · [Run the tests](#verification)
+
+![QuantumReady overview showing an ECC certificate, a hybrid key exchange and 19 days until expiration](docs/screenshots/overview.webp)
+
+*All three screenshots use fictional preview data for `portal.example`.*
+
+## Compare scans
+
+The negotiated group changed from `X25519` to `X25519MLKEM768`. The dashboard highlights the new group and its updated risk classification. The other nine fields stayed the same, including the certificate public key.
+
+![Scan comparison showing two changed fields, nine unchanged fields and no missing values](docs/screenshots/comparison.webp)
+
+## Inspect a saved certificate
+
+Expand the issuer row to see the curve, signature algorithm, validity period and TLS connection details. In this example, the saved certificate has expired. A fresh assessment can show whether the site has replaced it.
+
+![Expanded certificate showing the issuer, UTC validity dates, expired status and TLS 1.3 connection](docs/screenshots/certificate.webp)
 
 ## Try it locally
 
