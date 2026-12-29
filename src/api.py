@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Request
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
@@ -17,6 +17,15 @@ app = FastAPI(
 )
 app.include_router(domains_router)
 app.include_router(assessments_router)
+
+
+@app.middleware("http")
+async def prevent_api_caching(request: Request, call_next):
+    """Keep history, assessment settings and errors out of HTTP caches."""
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 # Hostname validation

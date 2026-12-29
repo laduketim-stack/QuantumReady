@@ -80,9 +80,11 @@ The API stores history in `data/quantumready.db`. See [API documentation](http:/
 
 The regular scanner expects a compatible OpenSSL executable at `.tools/openssl-pq/bin/openssl` and the Ubuntu CA bundle. The demo alone can fall back to `/usr/bin/openssl`. Available groups depend on the local build. Keep this single-user application on loopback. It has no user accounts, and the assessment lock is per process. Keep databases, exported scans and private keys out of version control.
 
+See the [security policy](SECURITY.md) for local data handling and private reporting guidance.
+
 ## Verification
 
-GitHub Actions runs the Python suite, CSV tests and dashboard build on pushes to main and CI branches, and on pull requests targeting main. The benchmark stays local because timings depend on the machine.
+GitHub Actions runs the Python suite, frontend tests and dashboard build on pushes to main and CI branches, and on pull requests targeting main. The benchmark stays local because timings depend on the machine.
 
 From the repository root with the virtual environment active and frontend dependencies installed, run:
 
@@ -90,6 +92,6 @@ From the repository root with the virtual environment active and frontend depend
 bash tools/check_release.sh
 ```
 
-This runs backend tests, four CSV tests, a TypeScript and Vite build, a local benchmark and Git checks. Run the benchmark separately with `python -m tools.benchmark_history`.
+This runs backend tests, frontend tests, a TypeScript and Vite build, a local benchmark and Git checks. Run the benchmark separately with `python -m tools.benchmark_history`.
 
 The benchmark creates temporary databases with 100, 1,000 and 10,000 synthetic scans distributed evenly across ten domains. It checks row counts and reports median and nearest-rank 95th percentile times for listing domains and fetching one domain's history. Each operation gets three warmups and 40 measured reads. Results include SQLite connection setup and Python row conversion. They exclude network handshakes, HTTP and browser rendering.
