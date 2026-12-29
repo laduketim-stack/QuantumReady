@@ -24,14 +24,15 @@ Expand the issuer row to see the curve, signature algorithm, validity period and
 
 The demo runs a temporary TLS server on loopback and generates a certificate for `portal.test`. It uses a disposable SQLite database and trusts the test certificate only inside the demo. You do not need a public domain or a hosts file entry. Stop any existing API server on port 8000 first.
 
-Use Ubuntu or WSL2 with Python 3.12, Node.js 24, npm and OpenSSL. Run both terminals from the repository root.
+Use Ubuntu or WSL2 with Python 3.12, the Node.js version in [frontend/.nvmrc](frontend/.nvmrc), npm and OpenSSL. Run both terminals from the repository root.
 
 **Terminal 1** creates the Python environment and starts the local demo.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install fastapi uvicorn 'cryptography>=42' httpx
+python -m pip install -r requirements.txt
+python -m pip check
 python tools/demo.py
 ```
 
@@ -80,6 +81,8 @@ The API stores history in `data/quantumready.db`. See [API documentation](http:/
 The regular scanner expects a compatible OpenSSL executable at `.tools/openssl-pq/bin/openssl` and the Ubuntu CA bundle. The demo alone can fall back to `/usr/bin/openssl`. Available groups depend on the local build. Keep this single-user application on loopback. It has no user accounts, and the assessment lock is per process. Keep databases, exported scans and private keys out of version control.
 
 ## Verification
+
+GitHub Actions runs the Python suite, CSV tests and dashboard build on pushes to main and CI branches, and on pull requests targeting main. The benchmark stays local because timings depend on the machine.
 
 From the repository root with the virtual environment active and frontend dependencies installed, run:
 
