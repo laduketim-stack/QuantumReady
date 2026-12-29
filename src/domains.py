@@ -4,7 +4,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from src.database import DB_PATH
@@ -41,9 +41,8 @@ def saved_domains(path: Path) -> list[SavedDomain]:
 
 
 @router.get("/api/domains", tags=["Scan history"])
-def read_domains(response: Response) -> list[SavedDomain]:
+def read_domains() -> list[SavedDomain]:
     """Return saved hostnames and scan counts, most recently scanned first."""
-    response.headers["Cache-Control"] = "no-store"
     try:
         return saved_domains(DB_PATH)
     except (sqlite3.Error, OSError) as error:
