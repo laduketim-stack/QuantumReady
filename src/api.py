@@ -1,6 +1,8 @@
+import logging
+import sqlite3
 from datetime import UTC, datetime
 
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
@@ -9,6 +11,9 @@ from src.assessments import router as assessments_router
 from src.domains import router as domains_router
 from src.expiration import expiration_info
 from src.history import get_detailed_scan_history
+
+
+logger = logging.getLogger(__name__)
 
 
 app = FastAPI(
@@ -91,7 +96,11 @@ def read_history(
     Missing dates give null days.
     """
 
-    scans = get_detailed_scan_history(hostname)
+    try:
+        scans = get_detailed_scan_history(hostname)
+    except (OSError, sqlite3.Error):
+        logger.warning("History lookup failed: storage unavailable")
+        raise HTTPException(503, "Scan history is unavailable.") from None
 
     now = datetime.now(UTC)
 

@@ -1,3 +1,4 @@
+import logging
 import socket
 import sqlite3
 import ssl
@@ -43,12 +44,26 @@ def read_certificate(hostname):
             return cert, tls.version(), tls.cipher()
 
 
-def scan(hostname, *, db_path=database.DB_PATH):
+logger = logging.getLogger(__name__)
+
+
+def scan(hostname, *, db_path=database.DB_PATH, verbose=True):
+    """Keep detailed output in the CLI. Dashboard logs contain only event categories."""
+    def display(*parts):
+        if verbose:
+            print(*parts)
+
+    def failure(category, *details):
+        if verbose:
+            print(*details)
+        else:
+            logger.warning("Assessment event: %s", category)
+
 
     hostname = hostname.strip()
 
     if not hostname:
-        print("Please enter a hostname.")
+        display("Please enter a hostname.")
         return None
 
     try:
@@ -65,23 +80,23 @@ def scan(hostname, *, db_path=database.DB_PATH):
         )
 
     except socket.gaierror:
-        print("Error: Unable to resolve domain name.")
+        failure("dns_failed", "Error: Unable to resolve domain name.")
         return None
 
     except TimeoutError:
-        print("Error: Connection timed out.")
+        failure("timeout", "Error: Connection timed out.")
         return None
 
     except ssl.SSLError as error:
-        print("TLS error:", error)
+        failure("tls_failed", "TLS error:", error)
         return None
 
     except OSError as error:
-        print("Connection error:", error)
+        failure("connection_failed", "Connection error:", error)
         return None
 
     except (ValueError, UnsupportedAlgorithm) as error:
-        print("Certificate error:", error)
+        failure("certificate_failed", "Certificate error:", error)
         return None
 
     # Classify the certificate public key
@@ -106,42 +121,42 @@ def scan(hostname, *, db_path=database.DB_PATH):
 
     # Display connection information
 
-    print("Connected to:", hostname)
-    print("TLS version:", tls_version)
-    print("Cipher:", cipher)
-    print("Public key algorithm:", algorithm)
+    display("Connected to:", hostname)
+    display("TLS version:", tls_version)
+    display("Cipher:", cipher)
+    display("Public key algorithm:", algorithm)
 
     if key_size is not None:
-        print("Key size:", key_size)
+        display("Key size:", key_size)
 
     if metadata["curve"]:
-        print("Curve:", metadata["curve"])
+        display("Curve:", metadata["curve"])
 
     # Display certificate metadata
 
-    print(
+    display(
         "Signature algorithm:",
         metadata["signature_algorithm"],
     )
 
-    print("Issuer:", metadata["issuer"])
+    display("Issuer:", metadata["issuer"])
 
-    print(
+    display(
         "Valid from:",
         metadata["not_valid_before_utc"],
     )
 
-    print(
+    display(
         "Valid until:",
         metadata["not_valid_after_utc"],
     )
 
-    print(
+    display(
         "Certificate quantum risk:",
         certificate_risk,
     )
 
-    print(
+    display(
         "Certificate recommendation:",
         recommendations.recommend_certificate(
             certificate_risk
@@ -150,7 +165,7 @@ def scan(hostname, *, db_path=database.DB_PATH):
 
     # Existing key exchange assessment
 
-    print("\n--- Separate TLS Key Exchange Probe ---")
+    display("\n--- Separate TLS Key Exchange Probe ---")
 
     try:
         group = key_exchange.get_key_exchange(
@@ -161,14 +176,14 @@ def scan(hostname, *, db_path=database.DB_PATH):
             group
         )
 
-        print("Negotiated key exchange:", group)
+        display("Negotiated key exchange:", group)
 
-        print(
+        display(
             "Key exchange quantum risk:",
             exchange_risk,
         )
 
-        print(
+        display(
             "Key exchange recommendation:",
             recommendations.recommend_key_exchange(
                 exchange_risk
@@ -177,7 +192,7 @@ def scan(hostname, *, db_path=database.DB_PATH):
 
     except key_exchange.KeyExchangeError as error:
 
-        print("Key exchange error:", error)
+        failure("exchange_unavailable", "Key exchange error:", error)
 
         group = None
         exchange_risk = None
@@ -201,10 +216,10 @@ def scan(hostname, *, db_path=database.DB_PATH):
 
     except (sqlite3.Error, OSError) as error:
 
-        print("Could not save scan:", error)
+        failure("storage_failed", "Could not save scan:", error)
         return None
 
-    print("Saved scan ID:", scan_id)
+    display("Saved scan ID:", scan_id)
 
     return scan_id
 

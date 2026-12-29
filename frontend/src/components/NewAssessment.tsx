@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LoaderCircle, Plus, ShieldCheck } from 'lucide-react'
 import type { useHistory } from '../useHistory'
 
@@ -6,12 +6,18 @@ type Props = { history: ReturnType<typeof useHistory> }
 
 export default function NewAssessment({ history }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const domain = useRef<HTMLSelectElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   const [targets, setTargets] = useState<string[]>([])
   const [name, setName] = useState('')
   const [stage, setStage] = useState<'loading' | 'ready' | 'running'>('ready')
   const [error, setError] = useState('')
   const [receipt, setReceipt] = useState<{ hostname: string, scan_id: number } | null>(null)
   const busy = stage !== 'ready'
+
+  useEffect(() => {
+    if (stage === 'ready' && dialog.current?.open) domain.current?.focus()
+  }, [stage, targets])
 
   async function open() {
     setTargets([])
@@ -68,6 +74,7 @@ export default function NewAssessment({ history }: Props) {
   return (
     <>
       <button
+        ref={trigger}
         className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-canvas hover:brightness-110 disabled:opacity-60"
         disabled={busy || history.pending !== null}
         onClick={open}
@@ -77,9 +84,10 @@ export default function NewAssessment({ history }: Props) {
 
       <dialog
         ref={dialog}
+        onClose={() => { if (!dialog.current?.open) trigger.current?.focus() }}
         aria-labelledby="assessment-title"
         onCancel={event => { if (stage === 'running') event.preventDefault() }}
-        className="fixed inset-0 m-auto w-[min(28rem,90vw)] rounded-2xl border border-line bg-card p-6 text-primary backdrop:bg-black/65"
+        className="fixed inset-0 m-auto w-[min(28rem,90vw)] rounded-2xl border border-line bg-card p-4 sm:p-6 text-primary backdrop:bg-black/65"
       >
         <form className="space-y-5" onSubmit={event => { event.preventDefault(); void run() }}>
           <h2 id="assessment-title" className="flex items-center gap-2 text-xl font-bold">
@@ -92,6 +100,7 @@ export default function NewAssessment({ history }: Props) {
               <label className="block text-sm text-muted">
                 Approved domain
                 <select
+                  ref={domain}
                   className="mt-2 block min-h-11 w-full rounded-lg border border-line bg-sidebar px-3 text-primary"
                   disabled={busy} value={name} onChange={e => { setName(e.target.value); setError('') }}
                 >
@@ -114,14 +123,14 @@ export default function NewAssessment({ history }: Props) {
             </div>
           )}
           {error && <p className="wrap-anywhere text-sm text-rose-200" role="alert">{error}</p>}
-          <div className="flex flex-wrap justify-end gap-3 text-sm">
+          <div className="flex flex-col-reverse justify-end gap-3 text-sm sm:flex-row">
             <button type="button" disabled={stage === 'running'} onClick={() => dialog.current?.close()}
               className="min-h-11 cursor-pointer px-3 text-muted disabled:opacity-50">
               {targets.length ? 'Cancel' : 'Close'}
             </button>
             {targets.length > 0 && (
               <button type="submit" disabled={busy}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-accent px-4 font-semibold text-canvas disabled:opacity-75">
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-4 font-semibold text-canvas disabled:opacity-75">
                 {busy && <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden />}
                 {busy ? 'Assessing…' : 'Run assessment'}
               </button>
