@@ -66,7 +66,7 @@ def run_assessment(body: AssessmentRequest, request: Request) -> Receipt:
     if not _running.acquire(blocking=False):
         raise HTTPException(409, "Another assessment is in progress.")
     try:
-        scan_id = scanner.scan(name)
+        scan_id = scanner.scan(name, verbose=False)
         if scan_id is None:
             raise HTTPException(502, "No scan saved. Check the FastAPI terminal.")
         return Receipt(hostname=name, scan_id=scan_id)

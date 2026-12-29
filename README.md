@@ -20,6 +20,14 @@ Expand the issuer row to see the curve, signature algorithm, validity period and
 
 ![Expanded certificate showing the issuer, UTC validity dates, expired status and TLS 1.3 connection](docs/screenshots/certificate.webp)
 
+## Work with saved scans
+
+- [Compare classification counts](docs/history-analytics.md) across all saved scans for one domain or just its latest ten.
+- [Save a PDF report](docs/assessment-reports.md) for one scan using the browser print dialog. CSV still exports the entire loaded history.
+- [Check certificate expiration](docs/expiration-alerts.md) with `python -m tools.expiration_alerts`. Add `--watch 300` to check the local database every five minutes and print changes. This does not contact websites or send notifications.
+
+Dashboard assessments log failure categories. The scanner CLI still prints detailed results, and server access logs may include hostnames in request URLs. Keep logs and exports private.
+
 ## Try it locally
 
 The demo runs a temporary TLS server on loopback and generates a certificate for `portal.test`. It uses a disposable SQLite database and trusts the test certificate only inside the demo. You do not need a public domain or a hosts file entry. Stop any existing API server on port 8000 first.
@@ -61,7 +69,7 @@ Press Ctrl+C in Terminal 1 to discard the demo database and certificate. Export 
 | OpenSSL | Make a separate TLS 1.3 connection to observe the negotiated group |
 | SQLite | Store timestamped observations and preserve older scans during schema updates |
 | FastAPI | Provide saved domains, history, expiration calculations and locally approved assessments |
-| React and TypeScript | Display risk indicators, sortable history, field comparisons and CSV downloads |
+| React and TypeScript | Display risk indicators, sortable history, field comparisons, charts, PDF previews and CSV downloads |
 
 The two connections can reach different backends. A failed second probe leaves the certificate record available. Missing comparison values count as incomplete. Expiration is calculated when history is loaded, so refresh before exporting. CSV timestamps are UTC, missing fields are blank and formula-like strings receive a leading apostrophe.
 

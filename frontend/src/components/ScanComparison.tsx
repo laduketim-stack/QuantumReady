@@ -57,18 +57,23 @@ export default function ScanComparison({ scans }: { scans: Scan[] }) {
 
   return (
     <details className="group rounded-2xl border border-line bg-card">
-      <summary className="grid min-h-14 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 px-4 py-4 text-sm sm:flex sm:px-5 [&::-webkit-details-marker]:hidden">
-        <span className="col-span-2 inline-flex items-center gap-2 font-semibold">
+      <summary className="grid min-h-14 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-4 text-sm sm:flex sm:flex-wrap sm:px-5 [&::-webkit-details-marker]:hidden">
+        <span className="inline-flex items-center gap-2 font-semibold">
           <GitCompareArrows size={18} aria-hidden className="text-accent" />
           Compare scans
         </span>
-        <span className="col-start-1 row-start-2 inline-flex items-center gap-2 text-muted sm:ml-auto">
-          #{earlier.id} <ArrowRight aria-hidden size={14} /> #{later.id}
+        <span className="col-span-2 row-start-2 flex min-w-0 flex-wrap items-center justify-between gap-2 sm:ml-auto sm:gap-3">
+          <span className="inline-flex min-w-0 items-center gap-2 wrap-anywhere text-muted">
+            <span>#{earlier.id}</span>
+            <ArrowRight aria-hidden size={14} className="shrink-0" />
+            <span className="sr-only">to</span>
+            <span>#{later.id}</span>
+          </span>
+          <span className="rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent">
+            {changes ? `${changes} ${changes === 1 ? 'change' : 'changes'}` : 'No confirmed changes'}
+          </span>
         </span>
-        <span className="col-span-2 row-start-2 justify-self-end rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent">
-          {changes ? `${changes} ${changes === 1 ? 'change' : 'changes'}` : 'No confirmed changes'}
-        </span>
-        <ChevronDown aria-hidden size={16} className="col-start-3 row-start-1 justify-self-end text-muted group-open:rotate-180" />
+        <ChevronDown aria-hidden size={16} className="col-start-2 row-start-1 justify-self-end text-muted group-open:rotate-180" />
       </summary>
 
       <div className="space-y-4 border-t border-line p-4 sm:p-5">
@@ -94,7 +99,7 @@ export default function ScanComparison({ scans }: { scans: Scan[] }) {
           <p role="status" className="text-muted">
             {changes} changed · {rows.length - missing - changes} unchanged · {missing} incomplete
           </p>
-          <label className="inline-flex cursor-pointer items-center gap-2">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2">
             <input type="checkbox" checked={onlyChanges} className="size-4 accent-accent"
               onChange={event => setOnlyChanges(event.target.checked)} />
             Changes only

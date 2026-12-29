@@ -72,6 +72,22 @@ class TestScanner(unittest.TestCase):
             )
         )
 
+    def test_dashboard_timeout_has_no_private_details(self):
+        self.read.side_effect = TimeoutError("private.test")
+        with patch("builtins.print") as output, self.assertLogs(scanner.logger) as logs:
+            result = scanner.scan("private.test", db_path=self.path, verbose=False)
+        self.assertIsNone(result)
+        output.assert_not_called()
+        self.assertEqual(logs.records[0].getMessage(), "Assessment event: timeout")
+
+    def test_dashboard_partial_result_hides_certificate(self):
+        self.exchange.side_effect = scanner.key_exchange.KeyExchangeError("private.test")
+        with patch("builtins.print") as output, self.assertLogs(scanner.logger) as logs:
+            result = scanner.scan("private.test", db_path=self.path, verbose=False)
+        self.assertIsNotNone(result)
+        output.assert_not_called()
+        self.assertEqual(logs.records[0].getMessage(), "Assessment event: exchange_unavailable")
+
     def saved_row(self):
 
         scan_id = scanner.scan(

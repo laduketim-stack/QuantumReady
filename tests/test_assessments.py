@@ -56,7 +56,7 @@ class TestAssessments(unittest.TestCase):
         response = self.post("APP.example")
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json(), {"hostname": "app.example", "scan_id": 7})
-        self.scan.assert_called_once_with("app.example")
+        self.scan.assert_called_once_with("app.example", verbose=False)
 
     def test_busy(self):
         with assessments._running:
