@@ -10,6 +10,7 @@ from time import perf_counter_ns
 
 from src.database import initialize_database
 from src.domains import saved_domains
+from src.inventory import latest_scans
 from src.history import get_detailed_scan_history
 
 
@@ -40,6 +41,7 @@ def benchmark(path, total):
         db.commit()
     print(f"{total:,} rows across 10 domains")
     print("  Domain list  ", measure(lambda: saved_domains(path), 10))
+    print("  Inventory    ", measure(lambda: latest_scans(path), 10))
     print("  One history  ", measure(
         lambda: get_detailed_scan_history("host0.test", db_path=path), total // 10
     ))

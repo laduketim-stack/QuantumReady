@@ -3,7 +3,9 @@
 Use the existing Vite server. This process serves only a disposable local
 assessment lab on the normal API port. Ctrl+C ends the lab.
 """
+import argparse
 import os
+import sqlite3
 import shutil
 import socket
 import socketserver
@@ -11,6 +13,7 @@ import ssl
 import subprocess
 import sys
 import threading
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -97,7 +100,45 @@ def configure_lab(scanner, address, public, openssl):
     )
 
 
+def seed_examples(path, now):
+    """Populate only the demo's new, empty database with clearly fictional records."""
+    examples = [
+        ("expired.example", -1, 1),
+        ("unknown.example", None, 1),
+        ("later.example", 90, 1),
+        ("soon.example", 7, 26),
+    ]
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True)) as db:
+        db.execute("BEGIN IMMEDIATE")
+        if db.execute("SELECT 1 FROM scans LIMIT 1").fetchone():
+            raise ValueError("Demo examples require empty history.")
+        for hostname, days, count in examples:
+            expiry = (now + timedelta(days=days)).isoformat() if days is not None else None
+            for age in reversed(range(count)):
+                # Record the expired certificate while it was still valid.
+                timestamp = now - timedelta(days=age + (2 if days == -1 else 0), minutes=5)
+                hybrid = age < 10 and hostname != "expired.example"
+                group = "X25519MLKEM768" if hybrid else "X25519"
+                risk = "Hybrid post-quantum" if hybrid else "Quantum-vulnerable"
+                if days is None:
+                    group = risk = None
+                db.execute("""
+                    INSERT INTO scans (
+                        hostname, scan_time, tls_version, public_key, key_size,
+                        certificate_risk, key_exchange, key_exchange_risk, issuer,
+                        not_valid_after_utc
+                    ) VALUES (?, ?, 'TLSv1.3', 'ECC', 256, 'Vulnerable', ?, ?,
+                              'CN=Fictional demo issuer', ?)
+                """, (hostname, timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+                      group, risk, expiry))
+        db.commit()
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--examples", action="store_true",
+                        help="start with four fictional domains in the temporary database")
+    args = parser.parse_args()
     root = Path.cwd()
     if not (root / "src/assessments.py").is_file():
         raise SystemExit("Run from the QuantumReady repository root.")
@@ -122,6 +163,9 @@ def main():
         if Path(database.DB_PATH).resolve() != folder / "data/quantumready.db":
             raise SystemExit("Temporary database isolation check failed.")
         database.initialize_database()
+        if args.examples:
+            seed_examples(Path(database.DB_PATH), datetime.now(UTC))
+            print("FICTIONAL DATA | All .example rows are synthetic and exportable.", flush=True)
         context, public = make_identity(folder)
         with socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handshake) as server:
             server.context = context

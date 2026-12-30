@@ -60,7 +60,12 @@ export function useHistory() {
       domains.find(item => item.hostname.toLowerCase() === name.toLowerCase())
     name = match?.hostname ?? name
     setHost(name)
-    setState(previous => ({ ...previous, pending: name, error: null }))
+    // A failed switch must never show the previous domain under the new name.
+    setState(previous => ({
+      saved: previous.saved?.hostname === name ? previous.saved : null,
+      pending: name,
+      error: null,
+    }))
     const fail = (message: string, retry = true) => {
       if (!request.signal.aborted) {
         setState(previous => ({ ...previous, pending: null, error: { message, retry } }))

@@ -7,6 +7,7 @@ import { CertificateBar } from './components/ScanDetails'
 import { keySummary } from './scan'
 import { useHistory } from './useHistory'
 import NewAssessment from './components/NewAssessment'
+import Inventory from './components/Inventory'
 import DomainPicker from './components/DomainPicker'
 import ExportHistory from './components/ExportHistory'
 import HistoryAnalytics from './components/HistoryAnalytics'
@@ -18,7 +19,8 @@ export default function App() {
   const [topic, setTopic] = useState<Topic | null>(null)
   const history = useHistory()
   const [scenario, setScenario] = useState('')
-  const preview = import.meta.env.DEV && scenario ? exampleHistory(scenario) : null
+  const inventory = page === 'Saved domains'
+  const preview = import.meta.env.DEV && !inventory && scenario ? exampleHistory(scenario) : null
   const result = preview ?? (history.pending === null ? history.saved : null)
   const resultKey = preview ? 'example-' + scenario : 'saved-' + result?.hostname
 
@@ -27,6 +29,7 @@ export default function App() {
   const latest = scans[0]
 
   function navigate(next: Page, subject: Topic | null = null) {
+    if (next === 'Saved domains') setScenario('')
     setTopic(subject)
     setPage(next)
     window.scrollTo(0, 0)
@@ -49,7 +52,7 @@ export default function App() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="mr-auto text-3xl font-bold tracking-tight">{page}</h1>
 
-          {import.meta.env.DEV && (
+          {import.meta.env.DEV && !inventory && (
             <label className="flex flex-wrap items-center gap-2 text-sm text-muted">
               Preview data
               <select
@@ -73,9 +76,12 @@ export default function App() {
           </p>
         )}
 
-        {/* Guidance page */}
-
-        {page === 'Guidance' ? (
+        {inventory ? (
+          <Inventory onOpen={hostname => {
+            void history.lookup(hostname)
+            navigate('Scan history')
+          }} />
+        ) : page === 'Guidance' ? (
           <>
             {(!topic || topic === 'Certificate') && (
               <section className="space-y-3 rounded-2xl border border-line bg-card p-6">
