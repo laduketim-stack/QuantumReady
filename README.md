@@ -22,6 +22,8 @@ Expand the issuer row to see the curve, signature algorithm, validity period and
 
 ## Work with saved scans
 
+[Review all saved domains](docs/saved-domains.md) by certificate expiration, filter by hostname and open a domain’s full history. Try the optional demo with four fictional domains using `python tools/demo.py --examples`.
+
 - [Compare classification counts](docs/history-analytics.md) across all saved scans for one domain or just its latest ten.
 - [Save a PDF report](docs/assessment-reports.md) for one scan using the browser print dialog. CSV still exports the entire loaded history.
 - [Check certificate expiration](docs/expiration-alerts.md) with `python -m tools.expiration_alerts`. Add `--watch 300` to check the local database every five minutes and print changes. This does not contact websites or send notifications.
@@ -91,6 +93,8 @@ The regular scanner expects a compatible OpenSSL executable at `.tools/openssl-p
 See the [security policy](SECURITY.md) for local data handling and private reporting guidance.
 
 ## Verification
+
+[Optional browser checks](docs/browser-checks.md) exercise the production dashboard at desktop and phone widths using synthetic data.
 
 GitHub Actions runs the Python suite, frontend tests and dashboard build on pushes to main and CI branches, and on pull requests targeting main. The benchmark stays local because timings depend on the machine.
 
