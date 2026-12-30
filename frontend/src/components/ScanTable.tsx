@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -6,6 +6,8 @@ import {
   ChevronRight,
 } from 'lucide-react'
 
+import { orderedScans, scanPage, type Column } from '../scanPages.mjs'
+import RiskLabel from './RiskLabel'
 import { ScanDetails } from './ScanDetails'
 import type { Scan } from '../scan'
 
@@ -19,8 +21,6 @@ const columns = [
   ['key_exchange_risk', 'Key exchange'],
 ] as const
 
-type Column = (typeof columns)[number][0]
-
 type Props = {
   hostname: string
   scans: Scan[]
@@ -33,50 +33,46 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 })
 
-function Risk({ value }: { value: string | null }) {
-  const label = value?.trim() || 'Unavailable'
-  let color = 'text-muted'
-
-  switch (label.toLowerCase()) {
-    case 'vulnerable':
-    case 'quantum-vulnerable':
-      color = 'text-vulnerable'
-      break
-
-    case 'hybrid post-quantum':
-      color = 'text-hybrid'
-      break
-
-    case 'post-quantum':
-      color = 'text-emerald-300'
-      break
-  }
-
-  return <span className={color}>{label}</span>
-}
-
 export default function ScanTable({ hostname, scans }: Props) {
   const [column, setColumn] = useState<Column>('scan_time')
   const [desc, setDesc] = useState(true)
   const [open, setOpen] = useState<number | null>(null)
 
+  const [requested, setRequested] = useState(1)
+  const sorted = useMemo(() => orderedScans(scans, column, desc), [scans, column, desc])
+  const { rows, page, pages, first, last } = scanPage(sorted, requested)
+
+  function move(next: number) {
+    setOpen(null)
+    setRequested(next)
+  }
+
   function sortBy(next: Column) {
+    move(1)
     setDesc(next === column ? !desc : next === 'scan_time')
     setColumn(next)
   }
 
-  const sorted = [...scans].sort((a, b) => {
-    const diff = column === 'id'
-      ? a.id - b.id
-      : (a[column]?.trim() || 'Unavailable').localeCompare(
-          b[column]?.trim() || 'Unavailable'
-        )
-
-    return (desc ? -diff : diff) || b.id - a.id
-  })
+  const pager = 'min-h-11 cursor-pointer rounded-lg px-3 text-accent hover:bg-accent/10 disabled:cursor-default disabled:text-muted disabled:opacity-60'
 
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-card">
+
+      {pages > 1 && (
+        <nav aria-label="Scan pages" className="flex flex-wrap items-center justify-between gap-1 border-b border-line px-3 py-2 text-sm">
+          <span role="status" className="px-2 tabular-nums text-muted">
+            {first}–{last} of {sorted.length} scans · Page {page} of {pages}
+          </span>
+          <div className="flex">
+            <button className={pager} disabled={page === 1} onClick={() => move(page - 1)}>
+              Previous page
+            </button>
+            <button className={pager} disabled={page === pages} onClick={() => move(page + 1)}>
+              Next page
+            </button>
+          </div>
+        </nav>
+      )}
 
       <table
         aria-label={`Saved scans for ${hostname}`}
@@ -143,7 +139,7 @@ export default function ScanTable({ hostname, scans }: Props) {
 
         <tbody className="max-lg:block">
 
-          {sorted.map(scan => {
+          {rows.map(scan => {
             const expanded = open === scan.id
 
             const utc = scan.scan_time.replace(' ', 'T') + 'Z'
@@ -208,7 +204,7 @@ export default function ScanTable({ hostname, scans }: Props) {
                       Certificate · {' '}
                     </span>
 
-                    <Risk value={scan.certificate_risk} />
+                    <RiskLabel value={scan.certificate_risk} />
                   </td>
 
                   {/* Key exchange risk */}
@@ -218,7 +214,7 @@ export default function ScanTable({ hostname, scans }: Props) {
                       Key exchange · {' '}
                     </span>
 
-                    <Risk value={scan.key_exchange_risk} />
+                    <RiskLabel value={scan.key_exchange_risk} />
                   </td>
 
                 </tr>

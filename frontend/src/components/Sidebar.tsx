@@ -2,11 +2,13 @@ import {
   ShieldCheck,
   LayoutDashboard,
   History,
+  Globe,
   ListChecks,
 } from 'lucide-react'
 
 const links = [
   { name: 'Overview', icon: LayoutDashboard },
+  { name: 'Saved domains', icon: Globe },
   { name: 'Scan history', icon: History },
   { name: 'Guidance', icon: ListChecks },
 ] as const
@@ -22,7 +24,7 @@ export default function Sidebar({ page, onNavigate }: Props) {
   return (
     <aside className="
       border-b border-line bg-sidebar p-4
-      md:flex md:items-center md:justify-between md:px-6
+      md:flex md:flex-wrap md:items-center md:justify-between md:gap-2 md:px-6
       lg:block lg:w-60 lg:shrink-0
       lg:border-r lg:border-b-0 lg:px-4 lg:py-8
     ">
@@ -45,7 +47,7 @@ export default function Sidebar({ page, onNavigate }: Props) {
       <nav
         aria-label="Workspace"
         className="
-          mt-5 flex gap-1
+          mt-5 grid grid-cols-2 gap-1 sm:flex sm:flex-wrap
           md:mt-0
           lg:mt-10 lg:flex-col
         "
