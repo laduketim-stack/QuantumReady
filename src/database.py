@@ -57,6 +57,11 @@ def initialize_database(db_path=DB_PATH):
                     f"ALTER TABLE scans ADD COLUMN {column} TEXT"
                 )
 
+        # Cover domain grouping and newest-first lookup, including timestamp ties.
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS scans_by_host_time
+            ON scans(hostname, scan_time DESC, id DESC)
+        """)
         connection.commit()
 
 

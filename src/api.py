@@ -5,12 +5,14 @@ from datetime import UTC, datetime
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from src.assessments import router as assessments_router
+from src.database import DB_PATH
 from src.domains import router as domains_router
 from src.expiration import expiration_info
 from src.history import get_detailed_scan_history
+from src.inventory import latest_scans
 
 
 logger = logging.getLogger(__name__)
@@ -74,6 +76,44 @@ class HistoryResponse(BaseModel):
     scans: list[SavedScan]
 
 
+class InventoryDomain(BaseModel):
+    hostname: str
+    scan_count: int
+    latest: SavedScan
+
+
+class InventoryResponse(BaseModel):
+    count: int
+    domains: list[InventoryDomain]
+
+
+def with_expiration(scan: dict, now: datetime) -> SavedScan:
+    expires_at = scan["not_valid_after_utc"]
+    days, status = expiration_info(expires_at if isinstance(expires_at, str) else None, now)
+    return SavedScan(**scan, days_remaining=days, expiration_status=status)
+
+
+@app.get("/api/inventory", tags=["Scan history"])
+def read_inventory() -> InventoryResponse:
+    """Return one latest saved scan per hostname, newest first, without scanning."""
+    try:
+        rows = latest_scans(DB_PATH)
+        now = datetime.now(UTC)
+        domains = [
+            InventoryDomain(
+                hostname=row["hostname"],
+                scan_count=row["scan_count"],
+                latest=with_expiration(row, now),
+            )
+            for row in rows
+        ]
+    except (OSError, sqlite3.Error, ValidationError):
+        logger.warning("Inventory lookup failed")
+        raise HTTPException(503, "Saved inventory is unavailable.") from None
+
+    return InventoryResponse(count=len(domains), domains=domains)
+
+
 # Scan history endpoint
 
 @app.get(
@@ -98,29 +138,16 @@ def read_history(
 
     try:
         scans = get_detailed_scan_history(hostname)
-    except (OSError, sqlite3.Error):
+        now = datetime.now(UTC)
+        results = [with_expiration(scan, now) for scan in scans]
+    except (OSError, sqlite3.Error, ValidationError):
         logger.warning("History lookup failed: storage unavailable")
         raise HTTPException(503, "Scan history is unavailable.") from None
-
-    now = datetime.now(UTC)
-
-    # Calculate expiration information for each saved scan
-
-    for scan in scans:
-
-        days, status = expiration_info(
-            scan["not_valid_after_utc"],
-            now,
-        )
-
-        scan["days_remaining"] = days
-
-        scan["expiration_status"] = status
 
     return {
         "hostname": hostname,
         "count": len(scans),
-        "scans": scans,
+        "scans": results,
     }
 
 

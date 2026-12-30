@@ -1,4 +1,6 @@
+import sqlite3
 import unittest
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -20,6 +22,21 @@ class TestDatabase(unittest.TestCase):
             host, "TLSv1.3", "ECC", 256, "Vulnerable",
             group, risk, db_path=self.db
         )
+
+    def test_upgrade_indexes_existing_history_without_reordering_ties(self):
+        ids = [self.add_scan() for _ in range(3)]
+        with closing(sqlite3.connect(self.db)) as db:
+            db.execute("DROP INDEX scans_by_host_time")
+            db.execute("UPDATE scans SET scan_time = '2026-01-01 00:00:00'")
+            db.commit()
+        initialize_database(self.db)
+        initialize_database(self.db)
+        with closing(sqlite3.connect(self.db)) as db:
+            columns = db.execute("PRAGMA index_xinfo(scans_by_host_time)").fetchall()
+            self.assertEqual([(row[2], row[3]) for row in columns if row[5]],
+                             [("hostname", 0), ("scan_time", 1), ("id", 1)])
+        rows = get_scan_history("example.com", self.db)
+        self.assertEqual([row[0] for row in rows], ids[::-1])
 
     def test_empty_database(self):
         self.assertEqual(get_scan_history("example.com", self.db), [])
